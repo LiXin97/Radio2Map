@@ -1,0 +1,94 @@
+# Radio2Map text-prompt template, data version v1 (benchmark definition).
+# Shared by every text-conditioned model: GPT Image 2 (API baseline, T12 §7) and the base-model LoRA rows (T12 §3/§3b).
+# Rules (writing session, 10/10): only information that does not leak the answer; no city name (except the separate
+# "known city" setting, reported on its own); measurement share = the share of measured pixels computed from the
+# condition mask, rounded to 1 %; number of transmitters measured; colour legends spelled out.
+# Format: [section] headers; a section's lines are joined with single spaces. {placeholders} are filled by
+# training/prompt_template.py: coverage (int %), n_tx (int), legend_hex ("#RRGGBB=ground, #RRGGBB=1F, ..."),
+# tx_row / tx_col (int, pixels from the top-left), tx_height (int m), tx_type ("macro" | "micro"), city (str),
+# tx_marker (colour name of the TX outline, chosen per palette so that it is far from every legend colour).
+# Prompts are assembled from sections in the order the caller lists them (see prompt_template.SETS).
+# Revision 1 (10/10, writing session, after G0): the benchmark image interface encodes heights on the turbo colormap
+# (G0 code H2, locked LUT reports/t12/g0_luts.npz, decoded by t12_g0.nearest); render(..., encoding='turbo') swaps
+# in the *_turbo sections below. The floor-palette sections (H5) remain only for the smoke control. {h_max}: top of the
+# height colour range in metres (v1: 100; v2 waits for G0 amendment 3). The smoke showed GPT Image 2 reading "dark
+# blue" as a mid blue, while the locked turbo LUT starts at a very dark purple (#30123B); so every turbo description
+# now carries hex anchors ({height_anchors}, {power_anchors}; prompt_template.turbo_anchors), including the two
+# power-colour sentences of inverse_measure_power and forward_output (wording only; no result used the old text).
+
+[inverse_task]
+Task: infer the buildings of a 256 m x 256 m urban tile (1 pixel = 1 m, top-down, north up) from radio
+measurements of {n_tx} transmitter(s).
+
+[inverse_layout_zeroshot]
+The first image is the measurement map; the second image is the colour legend.
+
+[inverse_layout_fewshot]
+The first six images are three solved examples, each a measurement map followed by its building map.
+The seventh image is the new measurement map to solve; the last image is the colour legend.
+
+[inverse_measure_power]
+Measurement map: white = not measured; coloured lines = drive-test routes where the received power was measured,
+colour = power on the turbo colormap ({power_anchors}); about {coverage}% of pixels are measured.
+
+[inverse_measure_posonly]
+Measurement map: white = not measured; coloured lines = drive-test routes (positions only, all drawn in one colour;
+the measured power is not given); about {coverage}% of pixels are on a route.
+
+[inverse_output]
+Output: the building map of the same tile with exactly the same framing, painted only with the flat legend colours:
+black = ground (no building); every building footprint filled with the one colour of its number of floors.
+Legend hex codes: {legend_hex}. No shading, gradients, outlines, anti-aliasing, text, roads, routes or legend in the
+output.
+
+[forward_task]
+Task: predict the received signal power map of a 256 m x 256 m urban tile (1 pixel = 1 m, top-down, north up) from its
+buildings and one transmitter.
+
+[forward_layout_zeroshot]
+The first image is the building map; the second image is the building colour legend.
+
+[forward_layout_fewshot]
+The first six images are three solved examples, each a building map followed by its signal power map.
+The seventh image is the new building map to solve; the last image is the building colour legend.
+
+[forward_input]
+Building map: black = ground (no building); every building footprint is filled with the colour of its number of
+floors, legend hex codes: {legend_hex}. The transmitter is marked by a small {tx_marker} square outline centred at row
+{tx_row}, column {tx_col} (pixels from the top-left corner); its antenna is {tx_height} m above ground, a {tx_type}
+cell, isotropic, 2.4 GHz.
+
+[forward_output]
+Output: the received power map of the same tile with exactly the same framing, every pixel painted on the turbo
+colormap ({power_anchors}; -120 dBm means no signal, -70 dBm or more is the top colour). Pixels inside buildings have
+no signal (the -120 dBm colour). No text, legend, marker, outlines or building edges in the output.
+
+[known_city]
+The tile is in {city}.
+
+# Base-model LoRA rows use one fixed neutral sentence instead of the instruction text above (T12 §3).
+[lora_inverse]
+Height map of a 256 m x 256 m urban tile from radio measurements of {n_tx} transmitter(s); about {coverage}% of pixels
+measured.
+
+[lora_inverse_posonly]
+Height map of a 256 m x 256 m urban tile from drive-test route positions of {n_tx} transmitter(s); about {coverage}% of
+pixels on a route.
+
+[lora_forward]
+Received power map of a 256 m x 256 m urban tile; one {tx_type} transmitter, antenna {tx_height} m above ground.
+
+# --- revision 1: turbo height encoding (benchmark interface) ---
+[inverse_output_turbo]
+Output: the building height map of the same tile with exactly the same framing, every pixel painted on the turbo
+colormap of building height exactly as in the legend ({height_anchors}; 0 m = ground with no building, {h_max} m or
+taller = the top colour); each building footprint filled with the one colour of its height; all ground pixels are the
+0 m colour. No shading, outlines, text, roads, routes or legend
+in the output.
+
+[forward_input_turbo]
+Building map: every pixel painted on the turbo colormap of building height as in the legend ({height_anchors}; 0 m
+= ground with no building, {h_max} m or taller = the top colour). The transmitter is marked by a small {tx_marker} square outline centred
+at row {tx_row}, column {tx_col} (pixels from the top-left corner); its antenna is {tx_height} m above ground, a
+{tx_type} cell, isotropic, 2.4 GHz. Note that the output power map uses the same turbo colours for a different
+quantity (power, not height).

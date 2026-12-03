@@ -1,0 +1,40 @@
+Radio2Map: Reading 3D Cities from Sparse Radio Measurements with an Image Editor
+Copyright 2026 Xin Li, Yiyang Zhu, Chau Yuen
+
+Our code in this package is licensed under the Apache License, Version 2.0 (see LICENSE).
+The items below are not covered by that license, or not only by it.
+
+1. Material in this package that is not only ours
+-------------------------------------------------
+
+a) reports/t12/g0_luts.npz, arrays turbo and viridis
+   These are 1024-entry color look-up tables. We resampled them by linear interpolation from the 256-entry tables of
+   matplotlib (training/t12_g0.py, function make_luts):
+   - turbo: Turbo colormap, Copyright 2019 Google LLC, Author: Anton Mikhailov, licensed under the Apache License 2.0.
+     Our change: resampled from 256 to 1024 entries.
+   - viridis: by Nathaniel Smith and Stefan van der Walt, released under CC0 1.0 (no rights reserved).
+   The arrays palette and floor_m of the same file are ours.
+
+b) artifacts/light_subset_v2.json and reports/v2_freeze_check/r3/fc_item_lists_r3.json
+   These list benchmark tiles, test transmitters and per-tile counts. They are derived from the benchmark's tile index and
+   come under the terms of the benchmark data given in the paper appendix (the ODbL 1.0 for data derived from
+   OpenStreetMap), not under the Apache License.
+
+2. Software and models used but not included
+--------------------------------------------
+
+This package imports or calls the software below. It contains none of their code or weights. Obtain each one yourself and
+accept its license yourself; distributing our code grants no rights to them.
+
+  Qwen-Image-2.1 (revision d26bb61)   Qwen research license
+  numpy (2.5.3)                               BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+  torch (2.9.1)                               BSD-3-Clause
+  tqdm (4.70.1)                               MPL-2.0 AND MIT
+  scipy (1.18.1)                              BSD-3-Clause
+  diffusers (not recorded)                    Apache-2.0
+  peft (not recorded)                         Apache-2.0
+  Pillow (12.3.0)                             MIT-CMU
+  matplotlib (3.11.2)                         Matplotlib License (PSF-based)
+  Sionna RT, Mitsuba 3, Dr.Jit (not needed)   Apache-2.0; BSD; BSD
+
+The benchmark data and their sources are covered in the Licenses paragraph of the paper appendix.
